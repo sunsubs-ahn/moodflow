@@ -1,0 +1,1911 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MoodFlow</title>
+  <meta name="description" content="기분 변화·약 복용·수면을 한 화면에서 기록하는 무드 다이어리" />
+  <meta name="theme-color" content="#FCF9F5" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#18171E" media="(prefers-color-scheme: dark)" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="MoodFlow" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />
+  <style>
+    :root {
+      --bg: #FCF9F5;
+      --surface: #FFFFFF;
+      --surface-soft: #F7F2EC;
+      --border: #EAE0D5;
+      --text: #2F2A28;
+      --text-sub: #746A64;
+      --text-muted: #A1958E;
+
+      /* Mania = pastel red */
+      --mania-bg: #FDE8E8;
+      --mania-fg: #C53030;
+      --mania-accent: #E55353;
+
+      /* Depression = pastel blue */
+      --depress-bg: #E6F0FD;
+      --depress-fg: #1E5BB8;
+      --depress-accent: #4A89DC;
+
+      /* Stable = pastel mint */
+      --mint-bg: #E3F4EC;
+      --mint-fg: #2D6A52;
+      --mint-accent: #52A582;
+
+      --lavender-bg: #EFEAF9;
+      --lavender-fg: #5F4E91;
+      --lavender-accent: #8A76C4;
+
+      --butter-bg: #FDF4DC;
+      --butter-fg: #876822;
+      --butter-accent: #D6A848;
+
+      --shadow: 0 6px 20px rgba(72, 56, 44, 0.06);
+      --radius: 20px;
+      --app-font: "Gaegu", Pretendard, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #18171E;
+        --surface: #22202B;
+        --surface-soft: #2A2835;
+        --border: #363344;
+        --text: #F2EEF7;
+        --text-sub: #B6B0C4;
+        --text-muted: #807A91;
+
+        --mania-bg: #3D2224;
+        --mania-fg: #FCA5A5;
+        --mania-accent: #F87171;
+
+        --depress-bg: #1E2B40;
+        --depress-fg: #93C5FD;
+        --depress-accent: #60A5FA;
+
+        --mint-bg: #1E352C;
+        --mint-fg: #94DBBE;
+        --mint-accent: #68BC9A;
+
+        --lavender-bg: #2D2742;
+        --lavender-fg: #CFC2F5;
+        --lavender-accent: #A593E0;
+
+        --butter-bg: #352E1D;
+        --butter-fg: #EAD087;
+        --butter-accent: #DFB85E;
+
+        --shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--app-font);
+      font-weight: 700;
+      font-size: 18px;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    .app {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 10px 14px calc(32px + env(safe-area-inset-bottom));
+    }
+
+    .hero {
+      background: linear-gradient(135deg, var(--depress-bg) 0%, var(--mania-bg) 55%, var(--mint-bg) 100%);
+      border-radius: 18px;
+      padding: 10px 16px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Top view tabs */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+      background: var(--surface);
+      padding: 4px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .mode-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      border-radius: 12px;
+      padding: 6px 8px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .mode-tab.active {
+      background: var(--butter-bg);
+      color: var(--butter-fg);
+    }
+
+    .pill-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-sub);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .pill-btn:active { transform: scale(0.96); }
+    .pill-btn:disabled { opacity: 0.45; cursor: default; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+      margin-bottom: 10px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 18.5px;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13.5px;
+      color: var(--text-sub);
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .dot-mania { background: var(--mania-accent); }
+    .dot-stable { background: var(--mint-accent); }
+    .dot-depress { background: var(--depress-accent); }
+
+    .range-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .range-label {
+      font-size: 15.5px;
+      color: var(--text);
+    }
+
+    .nav-group {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      flex-wrap: nowrap;
+      white-space: nowrap;
+    }
+
+    .nav-group .pill-btn {
+      padding: 5px 10px;
+      font-size: 13px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .date-picker-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .chart-shell {
+      display: flex;
+      align-items: stretch;
+      border-radius: 16px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .y-axis {
+      width: 44px;
+      flex-shrink: 0;
+      border-right: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .chart-scroll {
+      flex: 1;
+      min-width: 0;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-x: contain;
+      touch-action: pan-x pan-y;
+    }
+
+    .chart-pan-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      padding: 6px 10px;
+      border-radius: 14px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+    }
+
+    .chart-pan-btn {
+      width: 34px;
+      height: 30px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .chart-pan-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .chart-pan-slider {
+      flex: 1;
+      min-width: 0;
+      height: 24px;
+      accent-color: var(--depress-fg);
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .chart-svg {
+      display: block;
+    }
+
+    .chart-tip {
+      margin: 8px 0 0;
+      font-size: 14px;
+      color: var(--text-sub);
+      text-align: center;
+    }
+
+    .date-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 12px;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y;
+    }
+
+    .date-chip {
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-sub);
+      border-radius: 14px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.25;
+    }
+
+    .date-chip.active {
+      background: var(--butter-bg);
+      color: var(--butter-fg);
+      border-color: var(--butter-accent);
+    }
+
+    .date-chip small {
+      font-size: 11.5px;
+      opacity: 0.9;
+    }
+
+    .slot-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .slot-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-sub);
+      border-radius: 14px;
+      padding: 8px 4px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: transform 0.1s ease;
+    }
+
+    .slot-btn:active { transform: scale(0.97); }
+
+    .slot-btn.active {
+      background: var(--depress-bg);
+      color: var(--depress-fg);
+      border-color: var(--depress-accent);
+    }
+
+    .slot-badge {
+      font-size: 12.5px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--text);
+      min-height: 20px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .score-guide {
+      font-size: 14.5px;
+      color: var(--text-sub);
+      margin-bottom: 8px;
+    }
+
+    .score-group-label {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin: 8px 0 5px;
+    }
+
+    .score-row {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+
+    .score-row.five {
+      grid-template-columns: repeat(5, 1fr);
+    }
+
+    .score-btn {
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 9px 2px;
+      font-family: inherit;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--surface-soft);
+      color: var(--text);
+      transition: transform 0.1s ease, box-shadow 0.15s ease;
+    }
+
+    .score-btn:active { transform: scale(0.95); }
+
+    .score-btn.mania {
+      background: var(--mania-bg);
+      color: var(--mania-fg);
+      border-color: transparent;
+    }
+
+    .score-btn.stable {
+      background: var(--mint-bg);
+      color: var(--mint-fg);
+      border-color: transparent;
+    }
+
+    .score-btn.depress {
+      background: var(--depress-bg);
+      color: var(--depress-fg);
+      border-color: transparent;
+    }
+
+    .score-btn.selected.mania {
+      border-color: var(--mania-accent);
+      box-shadow: 0 0 0 2px var(--mania-accent) inset;
+    }
+
+    .score-btn.selected.stable {
+      border-color: var(--mint-accent);
+      box-shadow: 0 0 0 2px var(--mint-accent) inset;
+    }
+
+    .score-btn.selected.depress {
+      border-color: var(--depress-accent);
+      box-shadow: 0 0 0 2px var(--depress-accent) inset;
+    }
+
+    .selected-summary {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--surface-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 15px;
+      flex-wrap: wrap;
+    }
+
+    .clear-inline {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-sub);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Medication card */
+    .med-slot-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .med-slot-pill {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-sub);
+      border-radius: 12px;
+      padding: 7px 4px;
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .med-slot-pill.active {
+      background: var(--butter-bg);
+      color: var(--butter-fg);
+      border-color: var(--butter-accent);
+    }
+
+    .med-btn-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .med-btn {
+      border: 1.5px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 10px 8px;
+      font-family: inherit;
+      font-size: 15.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      transition: transform 0.1s ease;
+    }
+
+    .med-btn:active { transform: scale(0.97); }
+
+    .med-btn.ativan.selected {
+      background: var(--mint-bg);
+      color: var(--mint-fg);
+      border-color: var(--mint-accent);
+    }
+
+    .med-btn.clona.selected {
+      background: var(--depress-bg);
+      color: var(--depress-fg);
+      border-color: var(--depress-accent);
+    }
+
+    .med-btn.other.selected {
+      background: var(--lavender-bg);
+      color: var(--lavender-fg);
+      border-color: var(--lavender-accent);
+    }
+
+    .med-other-box {
+      display: none;
+      margin-top: 10px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .med-other-box.open { display: flex; }
+
+    .med-other-input {
+      flex: 1;
+      min-width: 0;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .med-tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .med-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--mint-bg);
+      color: var(--mint-fg);
+      font-size: 13.5px;
+      border: 1px solid var(--mint-accent);
+      cursor: pointer;
+    }
+
+    /* Sleep menu card */
+    .sleep-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    @media (max-width: 440px) {
+      .sleep-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .sleep-btn {
+      border: 1.5px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-sub);
+      border-radius: 16px;
+      padding: 11px 8px;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: transform 0.1s ease;
+    }
+
+    .sleep-btn:active { transform: scale(0.97); }
+    .sleep-btn small { font-size: 12.5px; opacity: 0.85; }
+
+    .sleep-btn.good.selected {
+      background: var(--mint-bg);
+      color: var(--mint-fg);
+      border-color: var(--mint-accent);
+    }
+    .sleep-btn.onset.selected {
+      background: var(--butter-bg);
+      color: var(--butter-fg);
+      border-color: var(--butter-accent);
+    }
+    .sleep-btn.maint.selected {
+      background: var(--depress-bg);
+      color: var(--depress-fg);
+      border-color: var(--depress-accent);
+    }
+    .sleep-btn.none.selected {
+      background: var(--mania-bg);
+      color: var(--mania-fg);
+      border-color: var(--mania-accent);
+    }
+
+    /* Weekly summary stats */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .stat-box {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    .stat-val {
+      font-size: 20px;
+      margin-top: 2px;
+    }
+
+    .summary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .summary-row {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 14.5px;
+      flex-wrap: wrap;
+    }
+
+    .confirm-bar {
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--mania-bg);
+      color: var(--mania-fg);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 14.5px;
+    }
+
+    .confirm-bar.open { display: flex; }
+
+    .hidden { display: none !important; }
+
+    /* Backup / restore card */
+    .backup-card {
+      margin-top: 18px;
+      background: linear-gradient(135deg, var(--lavender-bg) 0%, var(--surface) 58%, var(--butter-bg) 100%);
+      border-color: var(--lavender-accent);
+    }
+
+    .backup-badge {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--lavender-fg);
+      border: 1px solid var(--lavender-accent);
+    }
+
+    .backup-note {
+      margin: 0 0 10px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: var(--text-sub);
+    }
+
+    .backup-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .backup-btn {
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 11px 8px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .backup-btn:active { transform: scale(0.97); }
+    .backup-btn:disabled { opacity: 0.5; cursor: default; }
+
+    .backup-btn.export {
+      background: var(--mint-bg);
+      color: var(--mint-fg);
+      border-color: var(--mint-accent);
+    }
+
+    .backup-btn.import {
+      background: var(--depress-bg);
+      color: var(--depress-fg);
+      border-color: var(--depress-accent);
+    }
+
+    .backup-confirm {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px dashed var(--lavender-accent);
+      font-size: 13.5px;
+      color: var(--text-sub);
+    }
+
+    .backup-confirm.open { display: block; }
+
+    .backup-confirm-btns {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .backup-confirm-btns .pill-btn {
+      flex: 1;
+      padding: 8px 10px;
+      font-size: 14px;
+    }
+
+    .backup-confirm-btns .pill-btn.go {
+      background: var(--lavender-bg);
+      color: var(--lavender-fg);
+      border-color: var(--lavender-accent);
+    }
+
+    .backup-status {
+      margin: 8px 0 0;
+      font-size: 13px;
+      color: var(--mint-fg);
+      min-height: 1em;
+    }
+
+    .backup-status.error { color: var(--mania-fg); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="hero">
+      <h1 class="hero-title">🌈 MoodFlow</h1>
+    </header>
+
+    <nav class="mode-tabs" role="tablist">
+      <button class="mode-tab active" id="tab-daily" type="button" role="tab" aria-selected="true">📝 일일 기록</button>
+      <button class="mode-tab" id="tab-weekly" type="button" role="tab" aria-selected="false">📊 주간 요약 (7일)</button>
+    </nav>
+
+    <!-- DAILY VIEW -->
+    <div id="view-daily">
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">📈 기분 변화 그래프</h2>
+          <div class="legend">
+            <span class="legend-item"><span class="dot-swatch dot-mania"></span>조증(+1~+5)</span>
+            <span class="legend-item"><span class="dot-swatch dot-stable"></span>안정(0)</span>
+            <span class="legend-item"><span class="dot-swatch dot-depress"></span>우울(-1~-5)</span>
+          </div>
+        </div>
+
+        <div class="range-nav">
+          <div class="range-label" id="range-label"></div>
+          <div class="nav-group">
+            <input class="date-picker-btn" id="date-jump" type="date" min="2026-12-16" aria-label="날짜 선택" />
+            <button class="pill-btn" id="btn-prev-days" type="button">‹ 이전</button>
+            <button class="pill-btn" id="btn-today" type="button">오늘</button>
+            <button class="pill-btn" id="btn-next-days" type="button">다음 ›</button>
+          </div>
+        </div>
+
+        <div class="chart-shell">
+          <div class="y-axis">
+            <svg id="y-axis-svg" class="chart-svg" width="44" height="270"></svg>
+          </div>
+          <div class="chart-scroll" id="chart-scroll">
+            <svg id="chart-svg" class="chart-svg" height="270"></svg>
+          </div>
+        </div>
+        <div class="chart-pan-bar" id="chart-pan-bar">
+          <button class="chart-pan-btn" id="btn-pan-left" type="button" aria-label="그래프 왼쪽으로 이동">◀</button>
+          <input class="chart-pan-slider" id="chart-pan-slider" type="range" min="0" max="100" value="0" aria-label="그래프 좌우 위치" />
+          <button class="chart-pan-btn" id="btn-pan-right" type="button" aria-label="그래프 오른쪽으로 이동">▶</button>
+        </div>
+        <p class="chart-tip">그래프의 <b>오전 · 점심 · 오후 · 밤</b> 칸을 누르고 아래 숫자를 누르세요. 아래 <b>↑</b> 화살표는 약 복용 시점입니다.</p>
+      </section>
+
+      <section class="card" id="editor-card">
+        <div class="card-head">
+          <h2 class="card-title">🫧 점 찍기</h2>
+          <span style="font-size:14.5px; color:var(--depress-fg);" id="editing-title"></span>
+        </div>
+
+        <div class="date-strip" id="date-strip"></div>
+
+        <div class="slot-tabs" id="slot-tabs"></div>
+
+        <div class="score-guide">
+          <span>한 시점에 <b>최대 2개</b>까지 동시에 고를 수 있어요 (다시 누르면 해제)</span>
+        </div>
+
+        <div class="score-group-label">조증 / 들뜸 (+5 ~ +1) · 안정 (0)</div>
+        <div class="score-row" id="row-positive"></div>
+
+        <div class="score-group-label">우울 / 가라앉음 (-1 ~ -5)</div>
+        <div class="score-row five" id="row-negative"></div>
+
+        <div class="selected-summary">
+          <span id="selected-text">선택된 점수가 없어요.</span>
+          <button class="clear-inline" id="btn-clear-slot" type="button">이 시점 지우기</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">💊 약 복용 기록</h2>
+          <span style="font-size:14.5px; color:var(--text-sub);" id="med-date-label"></span>
+        </div>
+
+        <div class="score-guide">1) 그래프의 어느 시간 축에 화살표(↑)를 표시할까요?</div>
+        <div class="med-slot-row" id="med-slot-row"></div>
+
+        <div class="score-guide" style="margin-top:6px;">2) 복용한 약 이름을 선택하세요</div>
+        <div class="med-btn-row" id="med-btn-row"></div>
+
+        <div class="med-other-box" id="med-other-box">
+          <input class="med-other-input" id="med-other-input" type="text" placeholder="약 이름 입력 (예: 리튬, 쿠에타핀)" />
+          <button class="pill-btn" id="btn-med-other-add" type="button" style="background:var(--lavender-bg); color:var(--lavender-fg); border-color:var(--lavender-accent);">추가</button>
+        </div>
+
+        <div class="med-tags" id="med-tags"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">🌙 수면 상태</h2>
+          <span style="font-size:14.5px; color:var(--text-sub);" id="sleep-date-label"></span>
+        </div>
+        <div class="sleep-grid" id="sleep-grid"></div>
+      </section>
+    </div>
+
+    <!-- WEEKLY SUMMARY VIEW -->
+    <div id="view-weekly" class="hidden">
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">📊 지난 일주일 변화 추이</h2>
+          <div class="legend">
+            <span class="legend-item"><span class="dot-swatch dot-mania"></span>하루 최고</span>
+            <span class="legend-item"><span class="dot-swatch dot-depress"></span>하루 최저</span>
+          </div>
+        </div>
+
+        <div class="range-nav">
+          <div class="range-label" id="week-range-label"></div>
+          <div class="nav-group">
+            <button class="pill-btn" id="btn-week-prev" type="button">‹ 지난주</button>
+            <button class="pill-btn" id="btn-week-now" type="button">이번 주</button>
+            <button class="pill-btn" id="btn-week-next" type="button">다음 주 ›</button>
+          </div>
+        </div>
+
+        <div class="chart-shell">
+          <div class="y-axis">
+            <svg id="week-y-svg" class="chart-svg" width="44" height="300"></svg>
+          </div>
+          <div style="flex:1; min-width:0;">
+            <svg id="week-chart-svg" class="chart-svg" width="100%" height="300" viewBox="0 0 360 300" preserveAspectRatio="none"></svg>
+          </div>
+        </div>
+        <p class="chart-tip">날짜별 최고·최저 기분 폭과 추세를 한눈에 비교할 수 있어요.</p>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">🩺 주간 리포트</h2>
+        </div>
+        <div class="stat-grid" id="week-stats"></div>
+        <div class="summary-list" id="week-daily-list"></div>
+      </section>
+    </div>
+
+    <!-- BACKUP / RESTORE -->
+    <section class="card backup-card" id="backup-card">
+      <div class="card-head">
+        <h2 class="card-title">🗂️ 데이터 백업 / 복원</h2>
+        <span class="backup-badge">JSON</span>
+      </div>
+      <p class="backup-note">
+        기록은 <b>이 기기의 브라우저에만</b> 저장돼요. 브라우저 데이터를 지우거나 기기를 바꾸면 사라지니<br />
+        <b>주기적으로 백업</b>해 주세요.
+      </p>
+      <div class="backup-actions">
+        <button class="backup-btn export" id="btn-export" type="button">📤 JSON 내보내기</button>
+        <button class="backup-btn import" id="btn-import" type="button">📥 JSON 불러오기</button>
+        <input id="import-file" class="hidden" type="file" accept=".json,application/json" />
+      </div>
+      <div class="backup-confirm" id="backup-confirm">
+        <span id="backup-confirm-text"></span>
+        <div class="backup-confirm-btns">
+          <button class="pill-btn go" id="btn-import-confirm" type="button">불러오기</button>
+          <button class="pill-btn" id="btn-import-cancel" type="button">취소</button>
+        </div>
+      </div>
+      <p class="backup-status" id="backup-status" role="status"></p>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const MIN_DATE = "2026-12-16";
+      const SLOTS = [
+        { key: "morning", label: "오전" },
+        { key: "lunch", label: "점심" },
+        { key: "afternoon", label: "오후" },
+        { key: "night", label: "밤" }
+      ];
+
+      const SLEEP_OPTIONS = [
+        { key: "양호", label: "양호", desc: "잘 잠", cls: "good" },
+        { key: "입면안됨", label: "입면안됨", desc: "잠들기 어려움", cls: "onset" },
+        { key: "지속안됨", label: "지속안됨", desc: "자다 자주 깸", cls: "maint" },
+        { key: "못잠", label: "못잠", desc: "거의 못 잠", cls: "none" }
+      ];
+
+      const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+      const DAYS_IN_VIEW = 5;
+      const SVG_HEIGHT = 270;
+      const PAD_TOP = 14;
+      const PAD_BOTTOM = 84;
+      const PLOT_H = SVG_HEIGHT - PAD_TOP - PAD_BOTTOM;
+      const SLOT_W = 46;
+      const DAY_GAP = 12;
+      const PAD_X = 18;
+
+      function formatDate(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${y}-${m}-${day}`;
+      }
+
+      function addDays(dateStr, delta) {
+        const [y, m, d] = dateStr.split("-").map(Number);
+        const dt = new Date(y, m - 1, d);
+        dt.setDate(dt.getDate() + delta);
+        return formatDate(dt);
+      }
+
+      function shortDateLabel(dateStr) {
+        const [y, m, d] = dateStr.split("-").map(Number);
+        const dt = new Date(y, m - 1, d);
+        return {
+          md: `${m}/${d}`,
+          wd: WEEKDAYS[dt.getDay()]
+        };
+      }
+
+      function readSlot(dateStr, slotKey) {
+        try {
+          const raw = localStorage.getItem(`mood_${dateStr}_${slotKey}`);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return [];
+          return parsed.filter(v => Number.isInteger(v) && v >= -5 && v <= 5).slice(0, 2);
+        } catch {
+          return [];
+        }
+      }
+
+      function writeSlot(dateStr, slotKey, scores) {
+        const key = `mood_${dateStr}_${slotKey}`;
+        if (!scores || scores.length === 0) {
+          localStorage.removeItem(key);
+        } else {
+          const sorted = [...scores].sort((a, b) => b - a);
+          localStorage.setItem(key, JSON.stringify(sorted));
+        }
+      }
+
+      function readMeds(dateStr, slotKey) {
+        try {
+          const raw = localStorage.getItem(`med_${dateStr}_${slotKey}`);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function writeMeds(dateStr, slotKey, meds) {
+        const key = `med_${dateStr}_${slotKey}`;
+        if (!meds || meds.length === 0) {
+          localStorage.removeItem(key);
+        } else {
+          localStorage.setItem(key, JSON.stringify(meds));
+        }
+      }
+
+      function readSleep(dateStr) {
+        return localStorage.getItem(`sleep_${dateStr}`) || "";
+      }
+
+      function writeSleep(dateStr, val) {
+        const key = `sleep_${dateStr}`;
+        if (!val) localStorage.removeItem(key);
+        else localStorage.setItem(key, val);
+      }
+
+      const rawToday = formatDate(new Date());
+      const todayStr = rawToday < MIN_DATE ? MIN_DATE : rawToday;
+      let activeTab = "daily";
+      let viewStartDate = MIN_DATE;
+      let weekStartDate = MIN_DATE;
+      let selectedDate = todayStr;
+      let selectedSlot = "morning";
+      let medOtherOpen = false;
+
+      function getVisibleDates() {
+        const arr = [];
+        for (let i = 0; i < DAYS_IN_VIEW; i++) {
+          arr.push(addDays(viewStartDate, i));
+        }
+        return arr;
+      }
+
+      function ensureViewCovers(dateStr) {
+        const dates = getVisibleDates();
+        if (!dates.includes(dateStr)) {
+          const candidate = addDays(dateStr, -(DAYS_IN_VIEW - 1));
+          viewStartDate = candidate < MIN_DATE ? MIN_DATE : candidate;
+        }
+      }
+
+      function scoreToY(score, top = PAD_TOP, plotH = PLOT_H) {
+        const ratio = (5 - score) / 10;
+        return top + ratio * plotH;
+      }
+
+      function colorForScore(score) {
+        if (score > 0) return "var(--mania-accent)";
+        if (score < 0) return "var(--depress-accent)";
+        return "var(--mint-accent)";
+      }
+
+      function renderYAxis(svgId, height, top, plotH) {
+        const svg = document.getElementById(svgId);
+        let html = "";
+        for (let s = 5; s >= -5; s--) {
+          const y = scoreToY(s, top, plotH);
+          const label = s > 0 ? `+${s}` : `${s}`;
+          const color = s > 0 ? "var(--mania-fg)" : s < 0 ? "var(--depress-fg)" : "var(--mint-fg)";
+          const weight = s === 0 || s === 5 || s === -5 ? "700" : "600";
+          html += `<text x="36" y="${y + 4}" text-anchor="end" font-size="12.5" font-weight="${weight}" fill="${color}" font-family="var(--app-font)">${label}</text>`;
+        }
+        svg.innerHTML = html;
+      }
+
+      function scrollChartToSelected() {
+        const dates = getVisibleDates();
+        const dIdx = dates.indexOf(selectedDate);
+        if (dIdx < 0) return;
+        const sIdx = Math.max(0, SLOTS.findIndex(s => s.key === selectedSlot));
+        const dayX0 = PAD_X + dIdx * (4 * SLOT_W + DAY_GAP);
+        const cx = dayX0 + sIdx * SLOT_W + SLOT_W / 2;
+        const scrollEl = document.getElementById("chart-scroll");
+        const targetLeft = Math.max(0, cx - scrollEl.clientWidth / 2);
+        scrollEl.scrollLeft = targetLeft;
+      }
+
+      function renderChart() {
+        const dates = getVisibleDates();
+        const startLbl = shortDateLabel(dates[0]);
+        const endLbl = shortDateLabel(dates[dates.length - 1]);
+        document.getElementById("range-label").textContent = `${startLbl.md}(${startLbl.wd}) ~ ${endLbl.md}(${endLbl.wd})`;
+        document.getElementById("date-jump").value = selectedDate;
+        document.getElementById("btn-prev-days").disabled = viewStartDate <= MIN_DATE;
+
+        const totalSlots = dates.length * 4;
+        const width = PAD_X * 2 + totalSlots * SLOT_W + (dates.length - 1) * DAY_GAP;
+        const svg = document.getElementById("chart-svg");
+        svg.setAttribute("width", width);
+        svg.setAttribute("viewBox", `0 0 ${width} ${SVG_HEIGHT}`);
+
+        let parts = [];
+
+        const yTop = scoreToY(5);
+        const yZero = scoreToY(0);
+        const yBot = scoreToY(-5);
+        parts.push(`<rect x="0" y="${yTop - 8}" width="${width}" height="${yZero - yTop + 8}" fill="var(--mania-bg)" opacity="0.34" />`);
+        parts.push(`<rect x="0" y="${yZero}" width="${width}" height="${yBot - yZero + 8}" fill="var(--depress-bg)" opacity="0.34" />`);
+
+        for (let s = 5; s >= -5; s--) {
+          const y = scoreToY(s);
+          const isZero = s === 0;
+          const stroke = isZero ? "var(--mint-accent)" : "var(--border)";
+          const dash = isZero ? "" : 'stroke-dasharray="3 4"';
+          const sw = isZero ? "1.6" : "1";
+          parts.push(`<line x1="0" y1="${y}" x2="${width}" y2="${y}" stroke="${stroke}" stroke-width="${sw}" ${dash} opacity="${isZero ? 0.7 : 0.85}" />`);
+        }
+
+        const points = [];
+        dates.forEach((dStr, dIdx) => {
+          const dayX0 = PAD_X + dIdx * (4 * SLOT_W + DAY_GAP);
+          if (dIdx > 0) {
+            const sepX = dayX0 - DAY_GAP / 2;
+            parts.push(`<line x1="${sepX}" y1="${PAD_TOP - 8}" x2="${sepX}" y2="${SVG_HEIGHT - 6}" stroke="var(--text-muted)" stroke-width="1.2" stroke-dasharray="3 4" opacity="0.65" />`);
+          }
+
+          const dl = shortDateLabel(dStr);
+          const dayCenterX = dayX0 + 2 * SLOT_W;
+          const isToday = dStr === todayStr;
+          const sleepVal = readSleep(dStr);
+          parts.push(`<text x="${dayCenterX}" y="${SVG_HEIGHT - 24}" text-anchor="middle" font-size="13" font-weight="700" fill="${isToday ? "var(--mania-fg)" : "var(--text-sub)"}" font-family="var(--app-font)">${dl.md}(${dl.wd})${isToday ? " 오늘" : ""}</text>`);
+          if (sleepVal) {
+            const nightCx = dayX0 + 3 * SLOT_W + SLOT_W / 2;
+            parts.push(`<text x="${nightCx}" y="${SVG_HEIGHT - 8}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--depress-fg)" font-family="var(--app-font)">🌙 ${sleepVal}</text>`);
+          }
+
+          SLOTS.forEach((slot, sIdx) => {
+            const cx = dayX0 + sIdx * SLOT_W + SLOT_W / 2;
+            const scores = readSlot(dStr, slot.key);
+            const meds = readMeds(dStr, slot.key);
+            const isActive = dStr === selectedDate && slot.key === selectedSlot;
+
+            if (isActive) {
+              parts.push(`<rect x="${cx - SLOT_W / 2 + 2}" y="${PAD_TOP - 8}" width="${SLOT_W - 4}" height="${PLOT_H + 16}" rx="10" fill="var(--butter-bg)" opacity="0.6" />`);
+            }
+
+            parts.push(`<text x="${cx}" y="${SVG_HEIGHT - 68}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${isActive ? "var(--text)" : "var(--text-muted)"}" font-family="var(--app-font)">${slot.label}</text>`);
+
+            if (meds.length > 0) {
+              parts.push(`<text x="${cx}" y="${SVG_HEIGHT - 54}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--mint-accent)" font-family="var(--app-font)">↑</text>`);
+              meds.slice(0, 2).forEach((mName, mIdx) => {
+                const shortName = mName.length > 6 ? mName.slice(0, 5) + "…" : mName;
+                const yOff = SVG_HEIGHT - 43 + mIdx * 11;
+                parts.push(`<text x="${cx}" y="${yOff}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--mint-fg)" font-family="var(--app-font)">${shortName}</text>`);
+              });
+            }
+
+            points.push({ dStr, slotKey: slot.key, cx, scores, isActive });
+          });
+        });
+
+        const recorded = points.filter(p => p.scores.length > 0);
+        if (recorded.length >= 2) {
+          for (let i = 0; i < recorded.length - 1; i++) {
+            const p1 = recorded[i];
+            const p2 = recorded[i + 1];
+            const hi1 = Math.max(...p1.scores);
+            const lo1 = Math.min(...p1.scores);
+            const hi2 = Math.max(...p2.scores);
+            const lo2 = Math.min(...p2.scores);
+
+            let hiColor = "var(--mint-accent)";
+            if (hi1 > 0 || hi2 > 0) hiColor = "var(--mania-accent)";
+            else if (hi1 < 0 || hi2 < 0) hiColor = "var(--depress-accent)";
+
+            parts.push(`<line x1="${p1.cx}" y1="${scoreToY(hi1)}" x2="${p2.cx}" y2="${scoreToY(hi2)}" stroke="${hiColor}" stroke-width="2.4" stroke-linecap="round" opacity="0.88" />`);
+
+            if (hi1 !== lo1 || hi2 !== lo2) {
+              let loColor = "var(--mint-accent)";
+              if (lo1 < 0 || lo2 < 0) loColor = "var(--depress-accent)";
+              else if (lo1 > 0 || lo2 > 0) loColor = "var(--mania-accent)";
+              parts.push(`<line x1="${p1.cx}" y1="${scoreToY(lo1)}" x2="${p2.cx}" y2="${scoreToY(lo2)}" stroke="${loColor}" stroke-width="2.4" stroke-linecap="round" opacity="0.82" />`);
+            }
+          }
+        }
+
+        points.forEach(p => {
+          if (p.scores.length === 2) {
+            const y1 = scoreToY(p.scores[0]);
+            const y2 = scoreToY(p.scores[1]);
+            parts.push(`<line x1="${p.cx}" y1="${y1}" x2="${p.cx}" y2="${y2}" stroke="var(--text-muted)" stroke-width="2" stroke-dasharray="3 3" />`);
+          }
+          p.scores.forEach(sc => {
+            const cy = scoreToY(sc);
+            const fill = colorForScore(sc);
+            const lbl = sc > 0 ? `+${sc}` : `${sc}`;
+            if (p.isActive) {
+              parts.push(`<circle cx="${p.cx}" cy="${cy}" r="11" fill="none" stroke="${fill}" stroke-width="1.8" opacity="0.45" />`);
+            }
+            parts.push(`<circle cx="${p.cx}" cy="${cy}" r="7.5" fill="${fill}" stroke="var(--surface)" stroke-width="2.2" />`);
+            parts.push(`<text x="${p.cx}" y="${cy - 11}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--text)" font-family="var(--app-font)">${lbl}</text>`);
+          });
+
+          parts.push(`<rect x="${p.cx - SLOT_W / 2}" y="0" width="${SLOT_W}" height="${SVG_HEIGHT}" fill="rgba(0,0,0,0.001)" pointer-events="all" style="cursor:pointer" data-date="${p.dStr}" data-slot="${p.slotKey}" />`);
+        });
+
+        svg.innerHTML = parts.join("");
+
+        svg.querySelectorAll("rect[data-date]").forEach(el => {
+          el.addEventListener("click", () => {
+            if (Date.now() < suppressChartClickUntil) return;
+            selectedDate = el.getAttribute("data-date");
+            selectedSlot = el.getAttribute("data-slot");
+            renderAll();
+          });
+        });
+
+        scrollChartToSelected();
+        syncChartPanBar();
+      }
+
+      function syncChartPanBar() {
+        const scrollEl = document.getElementById("chart-scroll");
+        const bar = document.getElementById("chart-pan-bar");
+        const slider = document.getElementById("chart-pan-slider");
+        const btnLeft = document.getElementById("btn-pan-left");
+        const btnRight = document.getElementById("btn-pan-right");
+        if (!scrollEl || !bar || !slider) return;
+        const maxScroll = Math.max(0, Math.round(scrollEl.scrollWidth - scrollEl.clientWidth));
+        bar.style.display = maxScroll > 2 ? "flex" : "none";
+        slider.max = String(maxScroll);
+        const cur = Math.max(0, Math.min(maxScroll, Math.round(scrollEl.scrollLeft)));
+        slider.value = String(cur);
+        btnLeft.disabled = cur <= 1;
+        btnRight.disabled = cur >= maxScroll - 1;
+      }
+
+      let suppressChartClickUntil = 0;
+      (function initChartPanControls() {
+        const scrollEl = document.getElementById("chart-scroll");
+        const slider = document.getElementById("chart-pan-slider");
+        const btnLeft = document.getElementById("btn-pan-left");
+        const btnRight = document.getElementById("btn-pan-right");
+        let startX = 0;
+        let startY = 0;
+        let moved = false;
+
+        scrollEl.addEventListener("touchstart", (e) => {
+          if (e.touches.length !== 1) return;
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+          moved = false;
+        }, { passive: true });
+        scrollEl.addEventListener("touchmove", (e) => {
+          if (e.touches.length !== 1) return;
+          const dx = Math.abs(e.touches[0].clientX - startX);
+          const dy = Math.abs(e.touches[0].clientY - startY);
+          if (dx > 6 || dy > 6) moved = true;
+        }, { passive: true });
+        scrollEl.addEventListener("touchend", () => {
+          if (moved) suppressChartClickUntil = Date.now() + 250;
+        }, { passive: true });
+
+        scrollEl.addEventListener("scroll", () => {
+          syncChartPanBar();
+        }, { passive: true });
+
+        slider.addEventListener("input", () => {
+          scrollEl.scrollLeft = Number(slider.value);
+          syncChartPanBar();
+        });
+
+        const stepPx = 4 * SLOT_W + DAY_GAP;
+        btnLeft.addEventListener("click", () => {
+          scrollEl.scrollBy({ left: -stepPx, behavior: "smooth" });
+        });
+        btnRight.addEventListener("click", () => {
+          scrollEl.scrollBy({ left: stepPx, behavior: "smooth" });
+        });
+        window.addEventListener("resize", syncChartPanBar);
+      })();
+
+      function renderEditor() {
+        const dates = getVisibleDates();
+        if (!dates.includes(selectedDate)) {
+          selectedDate = dates[0];
+        }
+
+        const dl = shortDateLabel(selectedDate);
+        const slotObj = SLOTS.find(s => s.key === selectedSlot);
+        document.getElementById("editing-title").textContent = `${dl.md}(${dl.wd}) · ${slotObj.label}`;
+        document.getElementById("med-date-label").textContent = `${dl.md}(${dl.wd}) · ${slotObj.label}`;
+        document.getElementById("sleep-date-label").textContent = `${dl.md}(${dl.wd}) 밤 수면`;
+
+        const strip = document.getElementById("date-strip");
+        strip.innerHTML = dates.map(d => {
+          const info = shortDateLabel(d);
+          const active = d === selectedDate ? "active" : "";
+          const tag = d === todayStr ? "오늘" : info.wd;
+          const sl = readSleep(d);
+          const sub = sl ? `${tag}·${sl}` : tag;
+          return `<button class="date-chip ${active}" type="button" data-d="${d}"><span>${info.md}</span><small>${sub}</small></button>`;
+        }).join("");
+        strip.querySelectorAll("button").forEach(btn => {
+          btn.addEventListener("click", () => {
+            selectedDate = btn.getAttribute("data-d");
+            renderAll();
+          });
+        });
+
+        const slotTabs = document.getElementById("slot-tabs");
+        slotTabs.innerHTML = SLOTS.map(s => {
+          const scores = readSlot(selectedDate, s.key);
+          const badge = scores.length > 0
+            ? scores.map(v => (v > 0 ? `+${v}` : `${v}`)).join(", ")
+            : "·";
+          const active = s.key === selectedSlot ? "active" : "";
+          return `<button class="slot-btn ${active}" type="button" data-s="${s.key}"><span>${s.label}</span><span class="slot-badge">${badge}</span></button>`;
+        }).join("");
+        slotTabs.querySelectorAll("button").forEach(btn => {
+          btn.addEventListener("click", () => {
+            selectedSlot = btn.getAttribute("data-s");
+            renderAll();
+          });
+        });
+
+        const currentScores = readSlot(selectedDate, selectedSlot);
+        const posRow = document.getElementById("row-positive");
+        const negRow = document.getElementById("row-negative");
+
+        const posVals = [5, 4, 3, 2, 1, 0];
+        const negVals = [-1, -2, -3, -4, -5];
+
+        function makeBtn(v) {
+          const cls = v > 0 ? "mania" : v < 0 ? "depress" : "stable";
+          const sel = currentScores.includes(v) ? "selected" : "";
+          const label = v > 0 ? `+${v}` : `${v}`;
+          return `<button class="score-btn ${cls} ${sel}" type="button" data-v="${v}">${label}</button>`;
+        }
+
+        posRow.innerHTML = posVals.map(makeBtn).join("");
+        negRow.innerHTML = negVals.map(makeBtn).join("");
+
+        document.querySelectorAll(".score-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const val = Number(btn.getAttribute("data-v"));
+            let next = readSlot(selectedDate, selectedSlot);
+            if (next.includes(val)) {
+              next = next.filter(x => x !== val);
+            } else {
+              if (next.length >= 2) {
+                next = [next[1], val];
+              } else {
+                next = [...next, val];
+              }
+            }
+            writeSlot(selectedDate, selectedSlot, next);
+            renderAll();
+          });
+        });
+
+        const summaryEl = document.getElementById("selected-text");
+        if (currentScores.length === 0) {
+          summaryEl.textContent = "선택된 점수가 없어요.";
+        } else if (currentScores.length === 1) {
+          const v = currentScores[0];
+          const lbl = v > 0 ? `+${v} (조증)` : v < 0 ? `${v} (우울)` : "0 (안정)";
+          summaryEl.textContent = `기록됨: ${lbl}`;
+        } else {
+          const lbls = currentScores.map(v => (v > 0 ? `+${v}` : `${v}`)).join(" · ");
+          summaryEl.textContent = `혼합 상태 기록됨: ${lbls}`;
+        }
+
+        const medSlotRow = document.getElementById("med-slot-row");
+        medSlotRow.innerHTML = SLOTS.map(s => {
+          const active = s.key === selectedSlot ? "active" : "";
+          return `<button class="med-slot-pill ${active}" type="button" data-ms="${s.key}">${s.label}</button>`;
+        }).join("");
+        medSlotRow.querySelectorAll("button").forEach(btn => {
+          btn.addEventListener("click", () => {
+            selectedSlot = btn.getAttribute("data-ms");
+            renderAll();
+          });
+        });
+
+        const currentMeds = readMeds(selectedDate, selectedSlot);
+        const hasOther = currentMeds.some(m => m !== "Ativan" && m !== "clonazepam");
+        const medBtnRow = document.getElementById("med-btn-row");
+        medBtnRow.innerHTML = `
+          <button class="med-btn ativan ${currentMeds.includes("Ativan") ? "selected" : ""}" type="button" data-med="Ativan">Ativan</button>
+          <button class="med-btn clona ${currentMeds.includes("clonazepam") ? "selected" : ""}" type="button" data-med="clonazepam">clonazepam</button>
+          <button class="med-btn other ${medOtherOpen || hasOther ? "selected" : ""}" type="button" data-med="__other__">기타</button>
+        `;
+        medBtnRow.querySelectorAll("button").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const med = btn.getAttribute("data-med");
+            if (med === "__other__") {
+              medOtherOpen = !medOtherOpen;
+              document.getElementById("med-other-box").classList.toggle("open", medOtherOpen);
+              if (medOtherOpen) document.getElementById("med-other-input").focus();
+              return;
+            }
+            let next = readMeds(selectedDate, selectedSlot);
+            if (next.includes(med)) {
+              next = next.filter(x => x !== med);
+            } else {
+              next = [...next, med];
+            }
+            writeMeds(selectedDate, selectedSlot, next);
+            renderAll();
+          });
+        });
+
+        document.getElementById("med-other-box").classList.toggle("open", medOtherOpen);
+
+        const medTags = document.getElementById("med-tags");
+        if (currentMeds.length === 0) {
+          medTags.innerHTML = `<span style="font-size:13.5px; color:var(--text-muted);">이 시점에 기록된 약이 없어요.</span>`;
+        } else {
+          medTags.innerHTML = currentMeds.map(m => `<span class="med-tag" data-del-med="${m}">↑ ${m} ✕</span>`).join("");
+          medTags.querySelectorAll("[data-del-med]").forEach(el => {
+            el.addEventListener("click", () => {
+              const target = el.getAttribute("data-del-med");
+              const next = readMeds(selectedDate, selectedSlot).filter(x => x !== target);
+              writeMeds(selectedDate, selectedSlot, next);
+              renderAll();
+            });
+          });
+        }
+
+        const currentSleep = readSleep(selectedDate);
+        const sleepGrid = document.getElementById("sleep-grid");
+        sleepGrid.innerHTML = SLEEP_OPTIONS.map(opt => {
+          const sel = currentSleep === opt.key ? "selected" : "";
+          return `<button class="sleep-btn ${opt.cls} ${sel}" type="button" data-sleep="${opt.key}"><span>${opt.label}</span><small>${opt.desc}</small></button>`;
+        }).join("");
+        sleepGrid.querySelectorAll("button").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const val = btn.getAttribute("data-sleep");
+            const next = readSleep(selectedDate) === val ? "" : val;
+            writeSleep(selectedDate, next);
+            renderAll();
+          });
+        });
+      }
+
+      function renderWeekly() {
+        const W_HEIGHT = 300;
+        const W_TOP = 20;
+        const W_BOTTOM = 62;
+        const W_PLOT = W_HEIGHT - W_TOP - W_BOTTOM;
+        const W_WIDTH = 360;
+
+        renderYAxis("week-y-svg", W_HEIGHT, W_TOP, W_PLOT);
+
+        const weekDates = [];
+        for (let i = 0; i < 7; i++) {
+          weekDates.push(addDays(weekStartDate, i));
+        }
+
+        const sLbl = shortDateLabel(weekDates[0]);
+        const eLbl = shortDateLabel(weekDates[6]);
+        document.getElementById("week-range-label").textContent = `${sLbl.md}(${sLbl.wd}) ~ ${eLbl.md}(${eLbl.wd})`;
+        document.getElementById("btn-week-prev").disabled = weekStartDate <= MIN_DATE;
+
+        const svg = document.getElementById("week-chart-svg");
+        let parts = [];
+
+        const yTop = scoreToY(5, W_TOP, W_PLOT);
+        const yZero = scoreToY(0, W_TOP, W_PLOT);
+        const yBot = scoreToY(-5, W_TOP, W_PLOT);
+        parts.push(`<rect x="0" y="${yTop - 8}" width="${W_WIDTH}" height="${yZero - yTop + 8}" fill="var(--mania-bg)" opacity="0.34" />`);
+        parts.push(`<rect x="0" y="${yZero}" width="${W_WIDTH}" height="${yBot - yZero + 8}" fill="var(--depress-bg)" opacity="0.34" />`);
+
+        for (let s = 5; s >= -5; s--) {
+          const y = scoreToY(s, W_TOP, W_PLOT);
+          const isZero = s === 0;
+          const stroke = isZero ? "var(--mint-accent)" : "var(--border)";
+          const dash = isZero ? "" : 'stroke-dasharray="3 4"';
+          const sw = isZero ? "1.6" : "1";
+          parts.push(`<line x1="0" y1="${y}" x2="${W_WIDTH}" y2="${y}" stroke="${stroke}" stroke-width="${sw}" ${dash} opacity="${isZero ? 0.7 : 0.85}" />`);
+        }
+
+        const colW = W_WIDTH / 7;
+        const dailyData = weekDates.map((dStr, idx) => {
+          const cx = colW * idx + colW / 2;
+          const allScores = [];
+          const allMeds = [];
+          SLOTS.forEach(sl => {
+            allScores.push(...readSlot(dStr, sl.key));
+            allMeds.push(...readMeds(dStr, sl.key));
+          });
+          const sleepVal = readSleep(dStr);
+          const dl = shortDateLabel(dStr);
+          const isToday = dStr === todayStr;
+
+          parts.push(`<text x="${cx}" y="${W_HEIGHT - 26}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${isToday ? "var(--mania-fg)" : "var(--text-sub)"}" font-family="var(--app-font)">${dl.md}(${dl.wd})</text>`);
+          if (sleepVal) {
+            parts.push(`<text x="${cx}" y="${W_HEIGHT - 10}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--depress-fg)" font-family="var(--app-font)">${sleepVal}</text>`);
+          }
+          if (allMeds.length > 0) {
+            parts.push(`<text x="${cx}" y="${W_HEIGHT - 42}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--mint-fg)" font-family="var(--app-font)">💊${allMeds.length}</text>`);
+          }
+
+          return {
+            dStr,
+            dl,
+            cx,
+            allScores,
+            allMeds,
+            sleepVal,
+            maxScore: allScores.length ? Math.max(...allScores) : null,
+            minScore: allScores.length ? Math.min(...allScores) : null
+          };
+        });
+
+        const activeDays = dailyData.filter(d => d.allScores.length > 0);
+        if (activeDays.length >= 2) {
+          let maxPath = "";
+          let minPath = "";
+          activeDays.forEach((d, i) => {
+            const cmd = i === 0 ? "M" : "L";
+            maxPath += `${cmd} ${d.cx} ${scoreToY(d.maxScore, W_TOP, W_PLOT)} `;
+            minPath += `${cmd} ${d.cx} ${scoreToY(d.minScore, W_TOP, W_PLOT)} `;
+          });
+          parts.push(`<path d="${minPath}" fill="none" stroke="var(--depress-accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.85" />`);
+          parts.push(`<path d="${maxPath}" fill="none" stroke="var(--mania-accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.9" />`);
+        }
+
+        dailyData.forEach(d => {
+          if (!d.allScores.length) return;
+          const yHi = scoreToY(d.maxScore, W_TOP, W_PLOT);
+          const yLo = scoreToY(d.minScore, W_TOP, W_PLOT);
+          if (d.maxScore !== d.minScore) {
+            parts.push(`<line x1="${d.cx}" y1="${yHi}" x2="${d.cx}" y2="${yLo}" stroke="var(--text-muted)" stroke-width="3" stroke-linecap="round" opacity="0.5" />`);
+          }
+          parts.push(`<circle cx="${d.cx}" cy="${yLo}" r="6" fill="var(--depress-accent)" stroke="var(--surface)" stroke-width="2" />`);
+          parts.push(`<circle cx="${d.cx}" cy="${yHi}" r="6" fill="var(--mania-accent)" stroke="var(--surface)" stroke-width="2" />`);
+          if (d.maxScore === d.minScore && d.maxScore === 0) {
+            parts.push(`<circle cx="${d.cx}" cy="${yHi}" r="6" fill="var(--mint-accent)" stroke="var(--surface)" stroke-width="2" />`);
+          }
+          const hiLbl = d.maxScore > 0 ? `+${d.maxScore}` : `${d.maxScore}`;
+          parts.push(`<text x="${d.cx}" y="${yHi - 10}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--mania-fg)" font-family="var(--app-font)">${hiLbl}</text>`);
+          if (d.maxScore !== d.minScore) {
+            const loLbl = d.minScore > 0 ? `+${d.minScore}` : `${d.minScore}`;
+            parts.push(`<text x="${d.cx}" y="${yLo + 18}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--depress-fg)" font-family="var(--app-font)">${loLbl}</text>`);
+          }
+        });
+
+        svg.innerHTML = parts.join("");
+
+        // Stats
+        const flatScores = dailyData.flatMap(d => d.allScores);
+        const maxWeek = flatScores.length ? Math.max(...flatScores) : null;
+        const minWeek = flatScores.length ? Math.min(...flatScores) : null;
+        const totalMeds = dailyData.reduce((acc, d) => acc + d.allMeds.length, 0);
+
+        document.getElementById("week-stats").innerHTML = `
+          <div class="stat-box">
+            <div class="stat-label">주간 최고(조증)</div>
+            <div class="stat-val" style="color:var(--mania-fg);">${maxWeek !== null ? (maxWeek > 0 ? `+${maxWeek}` : maxWeek) : "—"}</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">주간 최저(우울)</div>
+            <div class="stat-val" style="color:var(--depress-fg);">${minWeek !== null ? (minWeek > 0 ? `+${minWeek}` : minWeek) : "—"}</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">약 복용</div>
+            <div class="stat-val" style="color:var(--mint-fg);">${totalMeds}회</div>
+          </div>
+        `;
+
+        document.getElementById("week-daily-list").innerHTML = dailyData.map(d => {
+          const moodTxt = d.allScores.length
+            ? `최고 ${d.maxScore > 0 ? `+${d.maxScore}` : d.maxScore} / 최저 ${d.minScore > 0 ? `+${d.minScore}` : d.minScore}`
+            : "기분 기록 없음";
+          const medTxt = d.allMeds.length ? ` · 💊 ${d.allMeds.join(", ")}` : "";
+          const slTxt = d.sleepVal ? ` · 🌙 ${d.sleepVal}` : "";
+          return `<div class="summary-row"><span><b>${d.dl.md}(${d.dl.wd})</b></span><span>${moodTxt}${medTxt}${slTxt}</span></div>`;
+        }).join("");
+      }
+
+      function renderAll() {
+        renderYAxis("y-axis-svg", SVG_HEIGHT, PAD_TOP, PLOT_H);
+        renderChart();
+        renderEditor();
+        if (activeTab === "weekly") {
+          renderWeekly();
+        }
+      }
+
+      document.getElementById("tab-daily").addEventListener("click", () => {
+        activeTab = "daily";
+        document.getElementById("tab-daily").classList.add("active");
+        document.getElementById("tab-weekly").classList.remove("active");
+        document.getElementById("view-daily").classList.remove("hidden");
+        document.getElementById("view-weekly").classList.add("hidden");
+        renderAll();
+      });
+
+      document.getElementById("tab-weekly").addEventListener("click", () => {
+        activeTab = "weekly";
+        document.getElementById("tab-weekly").classList.add("active");
+        document.getElementById("tab-daily").classList.remove("active");
+        document.getElementById("view-weekly").classList.remove("hidden");
+        document.getElementById("view-daily").classList.add("hidden");
+        renderWeekly();
+      });
+
+      document.getElementById("btn-week-prev").addEventListener("click", () => {
+        const next = addDays(weekStartDate, -7);
+        weekStartDate = next < MIN_DATE ? MIN_DATE : next;
+        renderWeekly();
+      });
+
+      document.getElementById("btn-week-now").addEventListener("click", () => {
+        const candidate = addDays(todayStr, -6);
+        weekStartDate = candidate < MIN_DATE ? MIN_DATE : candidate;
+        renderWeekly();
+      });
+
+      document.getElementById("btn-week-next").addEventListener("click", () => {
+        weekStartDate = addDays(weekStartDate, 7);
+        renderWeekly();
+      });
+
+      document.getElementById("btn-med-other-add").addEventListener("click", () => {
+        const input = document.getElementById("med-other-input");
+        const val = input.value.trim();
+        if (!val) return;
+        const next = readMeds(selectedDate, selectedSlot);
+        if (!next.includes(val)) {
+          writeMeds(selectedDate, selectedSlot, [...next, val]);
+        }
+        input.value = "";
+        medOtherOpen = false;
+        renderAll();
+      });
+
+      document.getElementById("date-jump").addEventListener("change", (e) => {
+        if (!e.target.value) return;
+        const picked = e.target.value < MIN_DATE ? MIN_DATE : e.target.value;
+        selectedDate = picked;
+        ensureViewCovers(picked);
+        renderAll();
+      });
+
+      document.getElementById("btn-prev-days").addEventListener("click", () => {
+        const nextStart = addDays(viewStartDate, -3);
+        viewStartDate = nextStart < MIN_DATE ? MIN_DATE : nextStart;
+        selectedDate = viewStartDate;
+        renderAll();
+      });
+
+      document.getElementById("btn-next-days").addEventListener("click", () => {
+        viewStartDate = addDays(viewStartDate, 3);
+        selectedDate = viewStartDate;
+        renderAll();
+      });
+
+      document.getElementById("btn-today").addEventListener("click", () => {
+        selectedDate = todayStr;
+        ensureViewCovers(todayStr);
+        renderAll();
+      });
+
+      document.getElementById("btn-clear-slot").addEventListener("click", () => {
+        writeSlot(selectedDate, selectedSlot, []);
+        renderAll();
+      });
+
+      /* ---------- 데이터 백업 / 복원 ---------- */
+      const BACKUP_PREFIXES = ["mood_", "med_", "sleep_"];
+      const backupStatusEl = document.getElementById("backup-status");
+      const importFileEl = document.getElementById("import-file");
+      const backupConfirmEl = document.getElementById("backup-confirm");
+      const backupConfirmTextEl = document.getElementById("backup-confirm-text");
+      let pendingImport = null;
+
+      function isBackupKey(key) {
+        return BACKUP_PREFIXES.some(p => key.indexOf(p) === 0);
+      }
+
+      function setBackupStatus(msg, isError) {
+        backupStatusEl.textContent = msg || "";
+        backupStatusEl.classList.toggle("error", !!isError);
+      }
+
+      function collectBackupValues() {
+        const values = {};
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key && isBackupKey(key)) values[key] = localStorage.getItem(key);
+        }
+        return values;
+      }
+
+      function backupFileName() {
+        const d = new Date();
+        const p = n => String(n).padStart(2, "0");
+        return `moodflow-backup-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json`;
+      }
+
+      function normalizeImportValues(raw) {
+        if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+        const source = (raw.values && typeof raw.values === "object" && !Array.isArray(raw.values))
+          ? raw.values
+          : raw;
+        const values = {};
+        Object.keys(source).forEach(key => {
+          if (!isBackupKey(key)) return;
+          const v = source[key];
+          if (v === null || v === undefined) return;
+          values[key] = typeof v === "string" ? v : JSON.stringify(v);
+        });
+        return values;
+      }
+
+      document.getElementById("btn-export").addEventListener("click", () => {
+        const values = collectBackupValues();
+        const count = Object.keys(values).length;
+        if (count === 0) {
+          setBackupStatus("아직 기록이 없어요. 점을 찍은 뒤에 백업해 주세요.", true);
+          return;
+        }
+        const payload = {
+          app: "MoodFlow",
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          values: values
+        };
+        const name = backupFileName();
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        setBackupStatus(`📤 ${count}개 기록을 ${name} 파일로 내보냈어요.`);
+      });
+
+      document.getElementById("btn-import").addEventListener("click", () => {
+        importFileEl.value = "";
+        importFileEl.click();
+      });
+
+      importFileEl.addEventListener("change", () => {
+        const file = importFileEl.files && importFileEl.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          let parsed;
+          try {
+            parsed = JSON.parse(String(reader.result));
+          } catch (e) {
+            setBackupStatus("JSON 파일을 읽을 수 없어요. 파일을 확인해 주세요.", true);
+            return;
+          }
+          const values = normalizeImportValues(parsed);
+          const keys = values ? Object.keys(values) : [];
+          if (!values || keys.length === 0) {
+            setBackupStatus("이 파일에는 MoodFlow 기록(mood_ / med_ / sleep_)이 없어요.", true);
+            return;
+          }
+          const overwrite = keys.filter(k => localStorage.getItem(k) !== null).length;
+          pendingImport = values;
+          backupConfirmTextEl.textContent = `${keys.length}개 기록을 찾았어요. ` +
+            (overwrite > 0
+              ? `이 중 ${overwrite}개는 지금 기록과 겹쳐서 불러온 파일 내용으로 덮어써요.`
+              : "지금 기록과 겹치는 항목은 없어요.");
+          backupConfirmEl.classList.add("open");
+          setBackupStatus("");
+        };
+        reader.onerror = () => setBackupStatus("파일을 읽지 못했어요. 다시 시도해 주세요.", true);
+        reader.readAsText(file);
+      });
+
+      document.getElementById("btn-import-confirm").addEventListener("click", () => {
+        if (!pendingImport) return;
+        const keys = Object.keys(pendingImport);
+        keys.forEach(k => localStorage.setItem(k, pendingImport[k]));
+        pendingImport = null;
+        backupConfirmEl.classList.remove("open");
+        renderAll();
+        setBackupStatus(`📥 ${keys.length}개 기록을 불러왔어요.`);
+      });
+
+      document.getElementById("btn-import-cancel").addEventListener("click", () => {
+        pendingImport = null;
+        backupConfirmEl.classList.remove("open");
+        importFileEl.value = "";
+        setBackupStatus("불러오기를 취소했어요.");
+      });
+
+      renderAll();
+    })();
+  </script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("./sw.js").catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>
