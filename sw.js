@@ -1,5 +1,5 @@
 /* MoodFlow service worker - offline cache */
-const CACHE_NAME = "moodflow-v2";
+const CACHE_NAME = "moodflow-v3";
 const PRECACHE = [
   "./",
   "./index.html",

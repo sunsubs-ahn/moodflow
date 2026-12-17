@@ -302,48 +302,6 @@
       touch-action: pan-x pan-y;
     }
 
-    .chart-pan-bar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 8px;
-      padding: 6px 10px;
-      border-radius: 14px;
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
-    }
-
-    .chart-pan-btn {
-      width: 34px;
-      height: 30px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      flex-shrink: 0;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .chart-pan-btn:disabled {
-      opacity: 0.35;
-      cursor: default;
-    }
-
-    .chart-pan-slider {
-      flex: 1;
-      min-width: 0;
-      height: 24px;
-      accent-color: var(--depress-fg);
-      cursor: pointer;
-      touch-action: none;
-    }
-
     .chart-svg {
       display: block;
     }
@@ -895,11 +853,6 @@
             <svg id="chart-svg" class="chart-svg" height="286"></svg>
           </div>
         </div>
-        <div class="chart-pan-bar" id="chart-pan-bar">
-          <button class="chart-pan-btn" id="btn-pan-left" type="button" aria-label="그래프 왼쪽으로 이동">◀</button>
-          <input class="chart-pan-slider" id="chart-pan-slider" type="range" min="0" max="100" value="0" aria-label="그래프 좌우 위치" />
-          <button class="chart-pan-btn" id="btn-pan-right" type="button" aria-label="그래프 오른쪽으로 이동">▶</button>
-        </div>
         <p class="chart-tip">그래프의 <b>오전 · 점심 · 오후 · 밤</b> 칸을 누르고 아래 숫자를 누르세요. 아래 <b>↑</b> 화살표는 약 복용 시점입니다.</p>
       </section>
 
@@ -1318,31 +1271,11 @@
         });
 
         scrollChartToSelected();
-        syncChartPanBar();
-      }
-
-      function syncChartPanBar() {
-        const scrollEl = document.getElementById("chart-scroll");
-        const bar = document.getElementById("chart-pan-bar");
-        const slider = document.getElementById("chart-pan-slider");
-        const btnLeft = document.getElementById("btn-pan-left");
-        const btnRight = document.getElementById("btn-pan-right");
-        if (!scrollEl || !bar || !slider) return;
-        const maxScroll = Math.max(0, Math.round(scrollEl.scrollWidth - scrollEl.clientWidth));
-        bar.style.display = maxScroll > 2 ? "flex" : "none";
-        slider.max = String(maxScroll);
-        const cur = Math.max(0, Math.min(maxScroll, Math.round(scrollEl.scrollLeft)));
-        slider.value = String(cur);
-        btnLeft.disabled = cur <= 1;
-        btnRight.disabled = cur >= maxScroll - 1;
       }
 
       let suppressChartClickUntil = 0;
-      (function initChartPanControls() {
+      (function initChartDragGuard() {
         const scrollEl = document.getElementById("chart-scroll");
-        const slider = document.getElementById("chart-pan-slider");
-        const btnLeft = document.getElementById("btn-pan-left");
-        const btnRight = document.getElementById("btn-pan-right");
         let startX = 0;
         let startY = 0;
         let moved = false;
@@ -1362,24 +1295,6 @@
         scrollEl.addEventListener("touchend", () => {
           if (moved) suppressChartClickUntil = Date.now() + 250;
         }, { passive: true });
-
-        scrollEl.addEventListener("scroll", () => {
-          syncChartPanBar();
-        }, { passive: true });
-
-        slider.addEventListener("input", () => {
-          scrollEl.scrollLeft = Number(slider.value);
-          syncChartPanBar();
-        });
-
-        const stepPx = 4 * SLOT_W + DAY_GAP;
-        btnLeft.addEventListener("click", () => {
-          scrollEl.scrollBy({ left: -stepPx, behavior: "smooth" });
-        });
-        btnRight.addEventListener("click", () => {
-          scrollEl.scrollBy({ left: stepPx, behavior: "smooth" });
-        });
-        window.addEventListener("resize", syncChartPanBar);
       })();
 
       function renderEditor() {
