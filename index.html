@@ -889,10 +889,10 @@
 
         <div class="chart-shell">
           <div class="y-axis">
-            <svg id="y-axis-svg" class="chart-svg" width="44" height="270"></svg>
+            <svg id="y-axis-svg" class="chart-svg" width="44" height="286"></svg>
           </div>
           <div class="chart-scroll" id="chart-scroll">
-            <svg id="chart-svg" class="chart-svg" height="270"></svg>
+            <svg id="chart-svg" class="chart-svg" height="286"></svg>
           </div>
         </div>
         <div class="chart-pan-bar" id="chart-pan-bar">
@@ -1043,9 +1043,9 @@
 
       const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
       const DAYS_IN_VIEW = 5;
-      const SVG_HEIGHT = 270;
+      const SVG_HEIGHT = 286;
       const PAD_TOP = 14;
-      const PAD_BOTTOM = 84;
+      const PAD_BOTTOM = 100;
       const PLOT_H = SVG_HEIGHT - PAD_TOP - PAD_BOTTOM;
       const SLOT_W = 46;
       const DAY_GAP = 12;
@@ -1230,7 +1230,7 @@
           const dayCenterX = dayX0 + 2 * SLOT_W;
           const isToday = dStr === todayStr;
           const sleepVal = readSleep(dStr);
-          parts.push(`<text x="${dayCenterX}" y="${SVG_HEIGHT - 24}" text-anchor="middle" font-size="13" font-weight="700" fill="${isToday ? "var(--mania-fg)" : "var(--text-sub)"}" font-family="var(--app-font)">${dl.md}(${dl.wd})${isToday ? " 오늘" : ""}</text>`);
+          parts.push(`<text x="${dayCenterX}" y="${SVG_HEIGHT - 27}" text-anchor="middle" font-size="16" font-weight="800" fill="${isToday ? "var(--mania-fg)" : "var(--text)"}" font-family="var(--app-font)">${dl.md}(${dl.wd})${isToday ? " 오늘" : ""}</text>`);
           if (sleepVal) {
             const nightCx = dayX0 + 3 * SLOT_W + SLOT_W / 2;
             parts.push(`<text x="${nightCx}" y="${SVG_HEIGHT - 8}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--depress-fg)" font-family="var(--app-font)">🌙 ${sleepVal}</text>`);
@@ -1246,13 +1246,13 @@
               parts.push(`<rect x="${cx - SLOT_W / 2 + 2}" y="${PAD_TOP - 8}" width="${SLOT_W - 4}" height="${PLOT_H + 16}" rx="10" fill="var(--butter-bg)" opacity="0.6" />`);
             }
 
-            parts.push(`<text x="${cx}" y="${SVG_HEIGHT - 68}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${isActive ? "var(--text)" : "var(--text-muted)"}" font-family="var(--app-font)">${slot.label}</text>`);
+            parts.push(`<text x="${cx}" y="${SVG_HEIGHT - 84}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${isActive ? "var(--text)" : "var(--text-muted)"}" font-family="var(--app-font)">${slot.label}</text>`);
 
             if (meds.length > 0) {
-              parts.push(`<text x="${cx}" y="${SVG_HEIGHT - 54}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--mint-accent)" font-family="var(--app-font)">↑</text>`);
+              parts.push(`<text x="${cx}" y="${SVG_HEIGHT - 70}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--mint-accent)" font-family="var(--app-font)">↑</text>`);
               meds.slice(0, 2).forEach((mName, mIdx) => {
                 const shortName = mName.length > 6 ? mName.slice(0, 5) + "…" : mName;
-                const yOff = SVG_HEIGHT - 43 + mIdx * 11;
+                const yOff = SVG_HEIGHT - 59 + mIdx * 11;
                 parts.push(`<text x="${cx}" y="${yOff}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--mint-fg)" font-family="var(--app-font)">${shortName}</text>`);
               });
             }
