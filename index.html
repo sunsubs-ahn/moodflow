@@ -995,7 +995,6 @@
       ];
 
       const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
-      const DAYS_IN_VIEW = 5;
       const SVG_HEIGHT = 286;
       const PAD_TOP = 14;
       const PAD_BOTTOM = 100;
@@ -1082,25 +1081,44 @@
       const rawToday = formatDate(new Date());
       const todayStr = rawToday < MIN_DATE ? MIN_DATE : rawToday;
       let activeTab = "daily";
-      let viewStartDate = MIN_DATE;
+      let viewEndDate = addDays(todayStr, 7);
       let weekStartDate = MIN_DATE;
       let selectedDate = todayStr;
       let selectedSlot = "morning";
       let medOtherOpen = false;
 
+      function getMaxRecordedDate() {
+        let maxD = MIN_DATE;
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (!k) continue;
+          const m = k.match(/^(?:mood|med|sleep)_(\d{4}-\d{2}-\d{2})/);
+          if (m && m[1] > maxD) maxD = m[1];
+        }
+        return maxD;
+      }
+
       function getVisibleDates() {
+        const minEnd = addDays(todayStr, 7);
+        const selEnd = addDays(selectedDate, 3);
+        const recEnd = getMaxRecordedDate();
+        let endDate = viewEndDate;
+        if (minEnd > endDate) endDate = minEnd;
+        if (selEnd > endDate) endDate = selEnd;
+        if (recEnd > endDate) endDate = recEnd;
+
         const arr = [];
-        for (let i = 0; i < DAYS_IN_VIEW; i++) {
-          arr.push(addDays(viewStartDate, i));
+        let cur = MIN_DATE;
+        for (let i = 0; i < 3650 && cur <= endDate; i++) {
+          arr.push(cur);
+          cur = addDays(cur, 1);
         }
         return arr;
       }
 
       function ensureViewCovers(dateStr) {
-        const dates = getVisibleDates();
-        if (!dates.includes(dateStr)) {
-          const candidate = addDays(dateStr, -(DAYS_IN_VIEW - 1));
-          viewStartDate = candidate < MIN_DATE ? MIN_DATE : candidate;
+        if (dateStr > viewEndDate) {
+          viewEndDate = addDays(dateStr, 3);
         }
       }
 
@@ -1146,7 +1164,7 @@
         const endLbl = shortDateLabel(dates[dates.length - 1]);
         document.getElementById("range-label").textContent = `${startLbl.md}(${startLbl.wd}) ~ ${endLbl.md}(${endLbl.wd})`;
         document.getElementById("date-jump").value = selectedDate;
-        document.getElementById("btn-prev-days").disabled = viewStartDate <= MIN_DATE;
+        document.getElementById("btn-prev-days").disabled = selectedDate <= MIN_DATE;
 
         const totalSlots = dates.length * 4;
         const width = PAD_X * 2 + totalSlots * SLOT_W + (dates.length - 1) * DAY_GAP;
@@ -1663,15 +1681,14 @@
       });
 
       document.getElementById("btn-prev-days").addEventListener("click", () => {
-        const nextStart = addDays(viewStartDate, -3);
-        viewStartDate = nextStart < MIN_DATE ? MIN_DATE : nextStart;
-        selectedDate = viewStartDate;
+        const nextDate = addDays(selectedDate, -3);
+        selectedDate = nextDate < MIN_DATE ? MIN_DATE : nextDate;
         renderAll();
       });
 
       document.getElementById("btn-next-days").addEventListener("click", () => {
-        viewStartDate = addDays(viewStartDate, 3);
-        selectedDate = viewStartDate;
+        selectedDate = addDays(selectedDate, 3);
+        ensureViewCovers(selectedDate);
         renderAll();
       });
 
